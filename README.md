@@ -1,6 +1,6 @@
 <div align="center">
 
-# Orbitais do Hidrogênio 3D
+# Orbitais do Hidrogênio 3D · Computação Gráfica
 
 **Visualização interativa em 3D e simulação computacional da função de onda $\psi_{n,l,m}(r, \theta, \phi)$ e densidade de probabilidade $\vert{}\psi\vert{}^2$ do átomo de hidrogênio.**
 
@@ -82,7 +82,7 @@ O script em Python foca na geração de malhas de alta resolução (algoritmo *M
   - **Número Quântico Azimutal ($l$):** Subnível e formato do orbital ($s, p, d, f$, onde $0 \le l < n$).
   - **Número Quântico Magnético ($m_l$):** Orientação espacial no eixo cartesiano ($-l \le m_l \le +l$).
 - **Codificação por Fase ou Densidade:** Distinção visual entre regiões de fase positiva ($+$) e negativa ($-$) da função de onda, além dos planos/superfícies nodais onde $\vert{}\psi\vert{}^2 = 0$.
-- **Zero Dependências na Web:** O arquivo `index.html` já inclui o motor **Three.js** embutido — basta abrir no navegador ou hospedar no **GitHub Pages**.
+- **Zero Dependências na Web:** O arquivo `Subniveis_Hidrogenio.html` já inclui o motor **Three.js** embutido — basta abrir no navegador ou hospedar no **GitHub Pages**.
 
 ---
 
@@ -129,7 +129,7 @@ cd hidrogenio_subniveis_energeticos_3d
 ```
 
 ### 2. Versão Web (`Subniveis_Hidrogenio.html`)
-Não exige instalação de dependências ou servidor local. Basta dar um duplo clique no arquivo `index.html` para abri-lo em qualquer navegador moderno (Chrome, Edge, Firefox ou Safari).
+Não exige instalação de dependências ou servidor local. Basta dar um duplo clique no arquivo `Subniveis_Hidrogenio.html` para abri-lo em qualquer navegador moderno (Chrome, Edge, Firefox ou Safari).
 
 ### 3. Versão Python (`vizualizador_hidrogenio.py`)
 1. Instale as bibliotecas necessárias (requer `scipy>=1.15.0` para o suporte a `sph_harm_y`):
