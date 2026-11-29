@@ -17,14 +17,14 @@
 O **Orbitais do Hidrogênio · Explorador 3D** é uma ferramenta didática projetada para transformar equações abstratas da mecânica quântica em representações visuais intuitivas e manipuláveis em tempo real. 
 
 O repositório conta com **duas abordagens complementares**:
-1. **Versão Web (`index.html`):** Aplicação autocontida construída com **Three.js (WebGL)**, rodando diretamente no navegador com renderização volumétrica/nuvem de pontos, controle de câmera orbital e troca instantânea de estados quânticos.
+1. **Versão Web (`Subniveis_Hidrogenio.html`):** Aplicação autocontida construída com **Three.js (WebGL)**, rodando diretamente no navegador com renderização volumétrica/nuvem de pontos, controle de câmera orbital e troca instantânea de estados quânticos.
 2. **Versão Python (`vizualizador_hidrogenio.py`):** Script científico para geração de malhas isosuperfície 3D, cortes transversais e análise numérica das funções de onda em ambiente desktop.
 
 ---
 
 ## Demonstração Visual
 
-### 1. Versão Web Interativa (`index.html`)
+### 1. Versão Web Interativa (`Subniveis_Hidrogenio.html`)
 
 A interface web permite explorar os orbitais diretamente no navegador com renderização volumétrica em tempo real, controles de resolução e personalização de cores.
 
@@ -89,11 +89,12 @@ O script em Python foca na geração de malhas de alta resolução (algoritmo *M
 ## 📂 Estrutura do Repositório
 
 ```text
-├── Imagens/                         # Capturas de tela das versões Web e Python
-├── index.html                       # Aplicação Web 3D interativa (Three.js embutido)
-├── vizualizador_hidrogenio.py       # Versão Python para simulação e plotagem científica
-├── Projeto_ComputaçãoGráfica.pdf    # Artigo sobre o tema
-└── README.md                        # Documentação do projeto
+├── Imagens/                           # Capturas de tela das versões Web e Python
+├── Subniveis_Hidrogenio.html          # Aplicação Web 3D interativa (Three.js embutido)
+├── Slide_Subniveis_Hidrogenio.html    # Slide para apresentação
+├── vizualizador_hidrogenio.py         # Versão Python para simulação e plotagem científica
+├── Projeto_ComputaçãoGráfica.pdf      # Artigo sobre o tema
+└── README.md                          # Documentação do projeto
 ```
 
 ---
@@ -127,7 +128,7 @@ git clone [https://github.com/CarolineGrizante/hidrogenio_subniveis_energeticos_
 cd hidrogenio_subniveis_energeticos_3d
 ```
 
-### 2. Versão Web (`index.html`)
+### 2. Versão Web (`Subniveis_Hidrogenio.html`)
 Não exige instalação de dependências ou servidor local. Basta dar um duplo clique no arquivo `index.html` para abri-lo em qualquer navegador moderno (Chrome, Edge, Firefox ou Safari).
 
 ### 3. Versão Python (`vizualizador_hidrogenio.py`)
