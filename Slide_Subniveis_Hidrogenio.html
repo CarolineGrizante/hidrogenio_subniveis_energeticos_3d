@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orbitais do átomo de Hidrogênio · Apresentação e Explorador 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0B1120;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --border-subtle: rgba(56, 189, 248, 0.22);
+      --accent-cyan: #38BDF8;
+      --accent-purple: #A855F7;
+      --accent-amber: #F59E0B;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #050811;
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .quantum-bg {
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 82% 80%, rgba(168, 85, 247, 0.10) 0%, transparent 45%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+
+    .deck-viewport {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: calc(100vh - 56px);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 1.5rem 2.75rem 1.25rem 2.75rem;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(28px) scale(0.99);
+      transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-28px) scale(0.99);
+    }
+
+    .q-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 1rem;
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+    }
+
+    .q-card-cyan {
+      border-color: rgba(56, 189, 248, 0.32);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.07);
+    }
+
+    .q-card-purple {
+      border-color: rgba(168, 85, 247, 0.32);
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.07);
+    }
+
+    .q-card-amber {
+      border-color: rgba(245, 158, 11, 0.32);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.07);
+    }
+
+    /* Animações Científicas nos Slides */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(1.5deg); }
+    }
+    @keyframes spinOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinOrbitReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes pulseCloud {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+    @keyframes drawRadialCurve {
+      0% { stroke-dashoffset: 650; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+
+    .anim-float {
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+    .anim-orbit {
+      transform-origin: 55px 55px;
+      animation: spinOrbit 4.2s linear infinite;
+    }
+    .anim-orbit-slow {
+      transform-origin: 160px 160px;
+      animation: spinOrbit 18s linear infinite;
+    }
+    .anim-orbit-rev {
+      transform-origin: 160px 160px;
+      animation: spinOrbitReverse 24s linear infinite;
+    }
+    .anim-cloud {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: pulseCloud 3.6s ease-in-out infinite;
+    }
+    .anim-dash {
+      animation: dashFlow 1.6s linear infinite;
+    }
+
+    .slide.active .anim-curve {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 650;
+      animation: drawRadialCurve 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .slide.active .anim-curve-delay-1 {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 650;
+      animation: drawRadialCurve 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+    }
+    .slide.active .anim-curve-delay-2 {
+      stroke-dasharray: 650;
+      stroke-dashoffset: 650;
+      animation: drawRadialCurve 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+    }
+
+    /* Painel flutuante de Explicação */
+    .explanation-drawer {
+      position: fixed;
+      bottom: 66px;
+      right: 20px;
+      width: min(480px, calc(100vw - 40px));
+      background: rgba(9, 14, 28, 0.96);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 1rem;
+      padding: 1rem 1.25rem;
+      z-index: 60;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .explanation-drawer.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Sliders estilo painel do explorador */
+    input[type="range"].teal-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      background: #1E293B;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].teal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #E2F8F5;
+      cursor: pointer;
+      border: 2.5px solid #5EEAD4;
+      box-shadow: 0 0 10px rgba(94, 234, 212, 0.65);
+    }
+
+    input[type="color"].phase-color-picker {
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"].phase-color-picker::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"].phase-color-picker::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+    }
+
+    .simulator-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 100 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      background: #060C18 !important;
+      padding: 1rem !important;
+      border-radius: 0 !important;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(94, 234, 212, 0.3);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="quantum-bg">
+
+  <!-- BARRA DE PROGRESSO SUPERIOR -->
+  <div class="w-full h-1 bg-slate-900 relative z-50">
+    <div id="progressBar" class="h-full bg-gradient-to-r from-sky-400 via-purple-500 to-amber-400 transition-all duration-300" style="width: 12.5%;"></div>
+  </div>
+
+  <!-- ÁREA PRINCIPAL DOS SLIDES -->
+  <main class="deck-viewport" id="deckViewport">
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 1: CAPA                                                         -->
+    <!-- ===================================================================== -->
+    <section class="slide active justify-between" data-slide="1"
+      data-explanation="Nesta apresentação exploramos os orbitais do átomo de Hidrogênio, unindo o rigor matemático da mecânica quântica à visualização tridimensional interativa. Começamos pela transição histórica do modelo planetário de Bohr para a mecânica ondulatória de Schrödinger, analisamos os números quânticos (n, l, m_l, m_s), as superfícies nodais e encerramos com um simulador 3D completo cobrindo os níveis de n = 1 até n = 7.">
+      
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-semibold tracking-wide">
+          <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+          MECÂNICA QUÂNTICA E ESTRUTURA ATÔMICA
+        </div>
+        <div class="text-xs font-mono-code text-slate-400 bg-slate-900/80 px-3 py-1 rounded-full border border-slate-800">
+          NÍVEIS n = 1 … 7 · SUBNÍVEIS s, p, d, f, g
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto py-4">
+        <div class="lg:col-span-7 space-y-5">
+          <p class="text-sky-400 font-mono-code text-sm tracking-widest uppercase font-semibold">
+            Física Quântica e Modelação Computacional
+          </p>
+          <h1 class="text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight leading-[1.1] text-white">
+            Orbitais do Átomo de <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-purple-400">Hidrogênio</span>
+          </h1>
+          <p class="text-lg sm:text-xl text-slate-300 font-light leading-relaxed max-w-2xl">
+            Da Equação de Schrödinger à visualização 3D interativa das densidades de Probabilidade Eletrônica.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+            <div class="q-card q-card-cyan p-3.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-sky-400 uppercase">Módulo I</span>
+                <span class="text-xs font-mono-code text-slate-400">Ĥψ = Eψ</span>
+              </div>
+              <p class="text-sm font-semibold text-white">Teoria de Schrödinger</p>
+              <p class="text-xs text-slate-400 mt-0.5">Evolução histórica e regra de Born |ψ|²</p>
+            </div>
+
+            <div class="q-card q-card-purple p-3.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-purple-400 uppercase">Módulo II</span>
+                <span class="text-xs font-mono-code text-slate-400">n, l, m_l, m_s</span>
+              </div>
+              <p class="text-sm font-semibold text-white">Quântica e Geometria</p>
+              <p class="text-xs text-slate-400 mt-0.5">Nós radiais, angulares e harmônicos</p>
+            </div>
+
+            <div class="q-card q-card-amber p-3.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-amber-400 uppercase">Módulo III</span>
+                <span class="text-xs font-mono-code text-slate-400">n = 1 → 7</span>
+              </div>
+              <p class="text-sm font-semibold text-white">Explorador 3D Interativo</p>
+              <p class="text-xs text-slate-400 mt-0.5">Isosuperfícies exactas em tempo real</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex items-center justify-center">
+          <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center anim-float">
+            <div class="absolute inset-0 rounded-full bg-sky-500/10 blur-3xl"></div>
+            <svg viewBox="0 0 320 320" class="w-full h-full drop-shadow-[0_0_25px_rgba(56,189,248,0.25)]">
+              <defs>
+                <radialGradient id="cloudGrad1" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.75"/>
+                  <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.18"/>
+                  <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="lobePos" cx="50%" cy="35%" r="55%">
+                  <stop offset="0%" stop-color="#FB7185" stop-opacity="0.78"/>
+                  <stop offset="100%" stop-color="#E11D48" stop-opacity="0.08"/>
+                </radialGradient>
+                <radialGradient id="lobeNeg" cx="50%" cy="65%" r="55%">
+                  <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.78"/>
+                  <stop offset="100%" stop-color="#2563EB" stop-opacity="0.08"/>
+                </radialGradient>
+              </defs>
+              <circle cx="160" cy="160" r="135" fill="none" stroke="rgba(148,163,184,0.22)" stroke-dasharray="6 6" class="anim-orbit-slow"/>
+              <circle cx="160" cy="160" r="92" fill="none" stroke="rgba(56,189,248,0.28)" stroke-dasharray="4 4" class="anim-orbit-rev"/>
+              <line x1="15" y1="160" x2="305" y2="160" stroke="rgba(148,163,184,0.2)"/>
+              <line x1="160" y1="15" x2="160" y2="305" stroke="rgba(148,163,184,0.2)"/>
+              <circle cx="160" cy="160" r="85" fill="url(#cloudGrad1)" class="anim-cloud"/>
+              <ellipse cx="160" cy="92" rx="44" ry="62" fill="url(#lobePos)" stroke="#FB7185" stroke-width="1.3" stroke-opacity="0.75" class="anim-cloud"/>
+              <ellipse cx="160" cy="228" rx="44" ry="62" fill="url(#lobeNeg)" stroke="#60A5FA" stroke-width="1.3" stroke-opacity="0.75" class="anim-cloud"/>
+              <circle cx="160" cy="160" r="6" fill="#FFFFFF"/>
+              <circle cx="160" cy="160" r="12" fill="none" stroke="#38BDF8" stroke-width="1.5"/>
+              <text x="174" y="154" fill="#E2E8F0" font-family="JetBrains Mono" font-size="11">p⁺ (Z=1)</text>
+              <text x="208" y="85" fill="#FB7185" font-family="JetBrains Mono" font-size="11">ψ &gt; 0 (+)</text>
+              <text x="208" y="242" fill="#60A5FA" font-family="JetBrains Mono" font-size="11">ψ &lt; 0 (−)</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-slate-500 border-t border-slate-800/80 pt-2">
+        <span>Use as setas <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">←</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">→</kbd> para navegar</span>
+        <span class="font-mono-code text-sky-400/80">H · Z = 1 · 1e⁻</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 2: CONTEXTO HISTÓRICO                                           -->
+    <!-- ===================================================================== -->
+    <section class="slide justify-between" data-slide="2"
+      data-explanation="Em 1913, Niels Bohr propôs que o elétron descrevia órbitas circulares planas bem definidas em torno do núcleo. Contudo, a dualidade onda-partícula de Louis de Broglie (1924) e o Princípio da Incerteza de Werner Heisenberg (1927) mostraram que é impossível determinar simultaneamente a posição e o momento exatos do elétron. Assim, substituiu-se a trajetória determinística pelo conceito de orbital atómico: uma região tridimensional de densidade de probabilidade descrita pela função de onda ψ.">
+      
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-semibold">
+          EVOLUÇÃO DO MODELO ATÔMICO
+        </div>
+        <span class="text-xs font-mono-code text-slate-400">DE ÓRBITAS A ORBITAIS</span>
+      </div>
+
+      <div class="my-auto space-y-6">
+        <div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white">Do modelo de Bohr ao modelo Quântico</h2>
+          <p class="text-slate-400 mt-1 text-base">A ruptura conceptual entre trajetórias determinísticas e nuvens de probabilidade.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="q-card p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono-code text-xs">1913 · NIELS BOHR</span>
+                <span class="text-amber-400 font-mono-code text-xs">Semiclássico</span>
+              </div>
+              <h3 class="text-xl font-bold text-white mb-2">Órbitas circulares fixas</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                O elétron descreve trajetórias planas com raio quantizado <span class="font-mono-code text-sky-300">r_n = n²a₀</span> e momento angular <span class="font-mono-code text-sky-300">L = nℏ</span>.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800">
+              <p class="text-xs text-rose-400 font-medium">Limitação: Falha em átomos multieletrÔnicos e viola a incerteza quântica.</p>
+            </div>
+          </div>
+
+          <div class="q-card q-card-purple p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-0.5 rounded bg-purple-950/80 text-purple-300 font-mono-code text-xs">1924 – 1927 · PILARES</span>
+                <span class="text-purple-400 font-mono-code text-xs">Dualidade</span>
+              </div>
+              <h3 class="text-xl font-bold text-white mb-2">Onda de incerteza</h3>
+              <ul class="text-sm text-slate-300 space-y-2.5 leading-relaxed">
+                <li><strong class="text-purple-300">de Broglie:</strong> O elétron comporta-se como onda estacionária (<span class="font-mono-code">λ = h / p</span>).</li>
+                <li><strong class="text-purple-300">Heisenberg:</strong> Impossibilidade de definir trajetória exata: <span class="font-mono-code text-amber-300">Δx · Δp ≥ ℏ/2</span>.</li>
+              </ul>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800">
+              <p class="text-xs text-purple-300 font-medium">Consequência: O conceito de "caminho" perde sentido físico.</p>
+            </div>
+          </div>
+
+          <div class="q-card q-card-cyan p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-2.5 py-0.5 rounded bg-sky-950/80 text-sky-300 font-mono-code text-xs">1926 · SCHRÖDINGER</span>
+                <span class="text-sky-400 font-mono-code text-xs">Modelo Atual</span>
+              </div>
+              <h3 class="text-xl font-bold text-white mb-2">Orbital atômico (3D)</h3>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Solução estacionária <span class="font-mono-code text-sky-300">ψ(r,θ,φ)</span> que define uma distribuição espacial contínua de densidade de probabilidade em torno do núcleo.
+              </p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800">
+              <p class="text-xs text-sky-300 font-medium">Vantagem: Explica geometria molecular, ligações e espectroscopia.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparação Visual Animada -->
+        <div class="q-card p-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <div class="flex items-center gap-4">
+            <svg viewBox="0 0 110 110" class="w-24 h-24 shrink-0">
+              <circle cx="55" cy="55" r="42" fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="4 3"/>
+              <circle cx="55" cy="55" r="5" fill="#EF4444"/>
+              <g class="anim-orbit">
+                <circle cx="97" cy="55" r="4.5" fill="#38BDF8"/>
+                <circle cx="97" cy="55" r="8" fill="none" stroke="#38BDF8" stroke-opacity="0.4"/>
+              </g>
+            </svg>
+            <div>
+              <h4 class="font-bold text-amber-400 text-sm">Órbita -> Modelo de Bohr</h4>
+              <p class="text-xs text-slate-300 mt-1">Trajetória bidimensional definida, raio constante e posição determinística em cada instante <span class="font-mono-code">t</span>.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 border-t md:border-t-0 md:border-l border-slate-800 pt-3 md:pt-0 md:pl-4">
+            <svg viewBox="0 0 110 110" class="w-24 h-24 shrink-0">
+              <defs>
+                <radialGradient id="miniOrb" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.95"/>
+                  <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.32"/>
+                  <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle cx="55" cy="55" r="48" fill="url(#miniOrb)" class="anim-cloud"/>
+              <circle cx="55" cy="55" r="4" fill="#FFFFFF"/>
+            </svg>
+            <div>
+              <h4 class="font-bold text-sky-400 text-sm">Orbital -> Mecânica Quântica</h4>
+              <p class="text-xs text-slate-300 mt-1">Região tridimensional onde existe alta probabilidade (ex: 90%) de encontrar o elétron segundo <span class="font-mono-code">|ψ|²</span>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 flex justify-between">
+        <span>Slide 2 de 8</span>
+        <span>Contextualização Histórica</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 3: A EQUAÇÃO DE SCHRÖDINGER                                     -->
+    <!-- ===================================================================== -->
+    <section class="slide justify-between" data-slide="3"
+      data-explanation="A Equação de Schrödinger independente do tempo (Ĥψ = Eψ) descreve os estados estacionários do elétron sob o potencial atrativo de Coulomb do núcleo. Como o potencial depende apenas da distância radial r, resolvemos a equação em coordenadas esféricas separando ψ(r,θ,φ) no produto da função radial R_nl(r) pelos harmônicos esféricos Y_l^m(θ,φ). Pela interpretação estatística de Max Born, |ψ|² dV representa a probabilidade de encontrar o elétron num elemento de volume dV.">
+      
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-semibold">
+          FORMALISMO MATEMÁTICO
+        </div>
+        <span class="text-xs font-mono-code text-slate-400">COORDENADAS ESFÉRICAS DE BORN</span>
+      </div>
+
+      <div class="my-auto space-y-5">
+        <div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white">A Equação de Schrödinger e a Função de Onda</h2>
+          <p class="text-slate-400 mt-1 text-base">Solução analítica exata para o potencial coulombiano do átomo de hidrogênio.</p>
+        </div>
+
+        <div class="q-card q-card-cyan p-5 text-center relative overflow-hidden">
+          <p class="text-xs uppercase tracking-widest text-sky-400 font-semibold mb-2">Equação de Schrödinger Independente do Tempo</p>
+          <div class="text-2xl sm:text-3xl font-mono-code font-bold text-white tracking-wide">
+            <span class="text-sky-400">Ĥ</span>ψ(r, θ, φ) = <span class="text-amber-400">E</span>ψ(r, θ, φ)
+          </div>
+          <p class="text-xs sm:text-sm font-mono-code text-slate-300 mt-2">
+            [ −(ℏ² / 2μ)∇² − (e² / 4πε₀r) ] ψ = Eψ
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 q-card p-5 space-y-3">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-ping"></span>
+              Separação de variáveis em coordenadas esféricas
+            </h3>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 text-center">
+              <span class="font-mono-code text-lg sm:text-xl font-bold text-white">
+                ψ<sub class="text-xs text-slate-400">n,l,m</sub>(r, θ, φ) = 
+                <span class="text-sky-400">R<sub class="text-xs">n,l</sub>(r)</span> · 
+                <span class="text-purple-400">Y<sub class="text-xs">l</sub><sup class="text-xs">m</sup>(θ, φ)</span>
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="bg-sky-950/30 border border-sky-500/20 rounded-lg p-3">
+                <p class="text-xs font-bold text-sky-300 font-mono-code">Parte Radial: R_nl(r)</p>
+                <p class="text-xs text-slate-300 mt-1">Depende apenas da distância <span class="font-mono-code">r</span> ao núcleo. Envolve polinômios associados de Laguerre e decaimento exponencial.</p>
+              </div>
+              <div class="bg-purple-950/30 border border-purple-500/20 rounded-lg p-3">
+                <p class="text-xs font-bold text-purple-300 font-mono-code">Parte Angular: Y_lm(θ, φ)</p>
+                <p class="text-xs text-slate-300 mt-1">Harmônicos esféricos. Definem a simetria direcional e a orientação dos lóbulos no espaço 3D.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 q-card q-card-amber p-5 flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                Interpretação de Max Born (1926)
+              </h3>
+              <p class="text-sm text-slate-300 mt-2 leading-relaxed">
+                A função <span class="font-mono-code text-sky-300">ψ</span> é uma amplitude de probabilidade (pode assumir valores positivos ou negativos), mas o significado físico reside no seu módulo quadrado:
+              </p>
+              <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 my-3 text-center">
+                <span class="font-mono-code text-base font-bold text-amber-300">
+                  dP = |ψ(r, θ, φ)|² dV
+                </span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400">
+              <strong class="text-slate-200">Normalização:</strong> A integral de <span class="font-mono-code">|ψ|²</span> em todo o espaço é igual a <span class="font-mono-code text-emerald-400">1</span> (100% de certeza de encontrar o elétron).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 flex justify-between">
+        <span>Slide 3 de 8</span>
+        <span>Formalismo Ondulatório</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 4: OS NÚMEROS QUÂNTICOS (NÍVEIS 1 A 7)                          -->
+    <!-- ===================================================================== -->
+    <section class="slide justify-between" data-slide="4"
+      data-explanation="As condições de contorno físicas da função de onda impõem a quantização em quatro números quânticos: o número principal n (de 1 a 7 nas camadas conhecidas K, L, M, N, O, P, Q) determina o nível energético E_n = −13,6/n² eV e o tamanho radial; o número azimutal l (0 até n−1) define o subnível (s, p, d, f, g...) e o momento angular orbital; o número magnético m_l (−l a +l) define as 2l+1 orientações espaciais; e o spin m_s (±1/2) completa o estado quântico.">
+      
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-xs font-semibold">
+          QUANTIZAÇÃO DO ESPAÇO · NÍVEIS 1 A 7
+        </div>
+        <span class="text-xs font-mono-code text-slate-400">n (1…7) · l · m_l · m_s</span>
+      </div>
+
+      <div class="my-auto space-y-5">
+        <div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white">Os quatro Números Quânticos</h2>
+          <p class="text-slate-400 mt-1 text-base">Parâmetros discretos que definem univocamente cada orbital nos níveis n = 1 até n = 7.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="q-card q-card-cyan p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-3xl font-mono-code font-extrabold text-sky-400">n</span>
+                <span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 font-mono-code text-xs">1, 2, 3 … 7</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">Principal</h3>
+              <p class="text-xs text-sky-300 font-medium mb-2">Energia e Camada (K a Q)</p>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Determina a camada eletrônica e a energia total do elétron no hidrogênio:
+              </p>
+            </div>
+            <div class="mt-4 bg-slate-950/90 p-2.5 rounded-lg border border-slate-800 text-center font-mono-code text-xs text-sky-300">
+              E_n = −13.6 / n² eV
+            </div>
+          </div>
+
+          <div class="q-card q-card-purple p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-3xl font-mono-code font-extrabold text-purple-400">l</span>
+                <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 font-mono-code text-xs">0 até n−1</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">Azimutal (Orbital)</h3>
+              <p class="text-xs text-purple-300 font-medium mb-2">Subnível e Geometria</p>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Quantiza o momento angular <span class="font-mono-code">L = √[l(l+1)]ℏ</span> e define a forma:
+              </p>
+            </div>
+            <div class="mt-4 bg-slate-950/90 p-2.5 rounded-lg border border-slate-800 text-center font-mono-code text-xs text-purple-300">
+              0:s · 1:p · 2:d · 3:f · 4:g
+            </div>
+          </div>
+
+          <div class="q-card q-card-amber p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-3xl font-mono-code font-extrabold text-amber-400">m<sub class="text-base">l</sub></span>
+                <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 font-mono-code text-xs">−l … 0 … +l</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">Magnético</h3>
+              <p class="text-xs text-amber-300 font-medium mb-2">Orientação Espacial</p>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Projeção no eixo <span class="font-mono-code">z</span> (<span class="font-mono-code">L_z = m_lℏ</span>). Gera <span class="font-mono-code">2l + 1</span> orientações.
+              </p>
+            </div>
+            <div class="mt-4 bg-slate-950/90 p-2.5 rounded-lg border border-slate-800 text-center font-mono-code text-xs text-amber-300">
+              Ex (l=3): 7 orbitais f
+            </div>
+          </div>
+
+          <div class="q-card p-5 flex flex-col justify-between border-emerald-500/30">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-3xl font-mono-code font-extrabold text-emerald-400">m<sub class="text-base">s</sub></span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 font-mono-code text-xs">+½ ou −½</span>
+              </div>
+              <h3 class="text-lg font-bold text-white">Spin Eletrônico</h3>
+              <p class="text-xs text-emerald-300 font-medium mb-2">Momento Intrínseco</p>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Propriedade quântica relativística (Dirac). Permite até 2 elétrons por orbital.
+              </p>
+            </div>
+            <div class="mt-4 bg-slate-950/90 p-2.5 rounded-lg border border-slate-800 text-center font-mono-code text-xs text-emerald-300">
+              ↑ (+½) / ↓ (−½) Pauli
+            </div>
+          </div>
+        </div>
+
+        <div class="q-card p-3.5 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 font-mono-code">
+                <th class="py-1.5 px-3">Nível (n)</th>
+                <th class="py-1.5 px-3">Camada</th>
+                <th class="py-1.5 px-3">Energia (E_n)</th>
+                <th class="py-1.5 px-3">Subníveis Permitidos</th>
+                <th class="py-1.5 px-3">Orbitais (n²)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/60 font-mono-code">
+              <tr>
+                <td class="py-1.5 px-3 text-sky-400 font-bold">n = 1</td>
+                <td class="py-1.5 px-3">K</td>
+                <td class="py-1.5 px-3">−13.60 eV</td>
+                <td class="py-1.5 px-3">1s</td>
+                <td class="py-1.5 px-3 text-slate-300">1</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 px-3 text-sky-400 font-bold">n = 2</td>
+                <td class="py-1.5 px-3">L</td>
+                <td class="py-1.5 px-3">−3.40 eV</td>
+                <td class="py-1.5 px-3">2s, 2p</td>
+                <td class="py-1.5 px-3 text-slate-300">4</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 px-3 text-sky-400 font-bold">n = 3</td>
+                <td class="py-1.5 px-3">M</td>
+                <td class="py-1.5 px-3">−1.51 eV</td>
+                <td class="py-1.5 px-3">3s, 3p, 3d</td>
+                <td class="py-1.5 px-3 text-slate-300">9</td>
+              </tr>
+              <tr>
+                <td class="py-1.5 px-3 text-sky-400 font-bold">n = 4 … 7</td>
+                <td class="py-1.5 px-3">N, O, P, Q</td>
+                <td class="py-1.5 px-3">−0.85 … −0.28 eV</td>
+                <td class="py-1.5 px-3">s, p, d, f (e g, h, i teóricos)</td>
+                <td class="py-1.5 px-3 text-slate-300">16 … 49</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 flex justify-between">
+        <span>Slide 4 de 8</span>
+        <span>Números Quânticos (1 ≤ n ≤ 7)</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 5: PARTE RADIAL E NÓS (GRÁFICO ANIMADO)                         -->
+    <!-- ===================================================================== -->
+    <section class="slide justify-between" data-slide="5"
+      data-explanation="A função de distribuição radial P(r) = 4πr²|R_nl(r)|² indica a probabilidade de encontrar o elétron numa casca esférica de raio r. No orbital 1s, o máximo ocorre exatamente no Raio de Bohr (a₀ = 0,529 Å). Para níveis superiores, surgem nós radiais (n − l − 1 esferas concêntricas onde ψ = 0) e nós angulares (l planos ou cones nodais), totalizando sempre n − 1 superfícies nodais.">
+      
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-xs font-semibold">
+          DISTRIBUIÇÃO RADIAL DE SUPERFÍCIES NODAIS
+        </div>
+        <span class="text-xs font-mono-code text-slate-400">a₀ = 0.529 Å · NÓS QUÂNTICOS</span>
+      </div>
+
+      <div class="my-auto space-y-5">
+        <div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white">Densidade radial e Superfícies nodais</h2>
+          <p class="text-slate-400 mt-1 text-base">Onde o elétron tem maior probabilidade de estar e onde a probabilidade é exatamente nula.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div class="lg:col-span-7 q-card p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-bold text-white">Função de Distribuição Radial: <span class="font-mono-code text-sky-400">P(r) = 4πr² |R_nl(r)|²</span></span>
+              <div class="flex items-center gap-3 text-xs font-mono-code">
+                <span class="flex items-center gap-1 text-sky-400"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>1s</span>
+                <span class="flex items-center gap-1 text-purple-400"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>2s</span>
+                <span class="flex items-center gap-1 text-amber-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>2p</span>
+              </div>
+            </div>
+
+            <svg viewBox="0 0 500 220" class="w-full h-48 sm:h-56 overflow-visible">
+              <line x1="45" y1="185" x2="480" y2="185" stroke="#475569" stroke-width="1.5"/>
+              <line x1="45" y1="15" x2="45" y2="185" stroke="#475569" stroke-width="1.5"/>
+              
+              <line x1="115" y1="185" x2="115" y2="25" stroke="rgba(56,189,248,0.22)" stroke-dasharray="4 4"/>
+              <text x="103" y="203" fill="#38BDF8" font-family="JetBrains Mono" font-size="11">1 a₀</text>
+              
+              <line x1="185" y1="185" x2="185" y2="178" stroke="#64748B"/>
+              <text x="174" y="203" fill="#94A3B8" font-family="JetBrains Mono" font-size="11">2 a₀</text>
+
+              <line x1="325" y1="185" x2="325" y2="178" stroke="#64748B"/>
+              <text x="314" y="203" fill="#94A3B8" font-family="JetBrains Mono" font-size="11">4 a₀</text>
+
+              <line x1="415" y1="185" x2="415" y2="178" stroke="#64748B"/>
+              <text x="404" y="203" fill="#94A3B8" font-family="JetBrains Mono" font-size="11">5.2 a₀</text>
+
+              <text x="455" y="203" fill="#CBD5E1" font-family="JetBrains Mono" font-size="11">r / a₀</text>
+              <text x="12" y="24" fill="#CBD5E1" font-family="JetBrains Mono" font-size="11">P(r)</text>
+
+              <!-- Curvas animadas -->
+              <path d="M 45 185 Q 75 45, 115 35 Q 165 45, 250 175 L 460 185" fill="none" stroke="#38BDF8" stroke-width="2.6" class="anim-curve"/>
+              <path d="M 45 185 Q 85 135, 120 142 Q 155 150, 185 185 Q 265 92, 365 82 Q 430 85, 475 162" fill="none" stroke="#A855F7" stroke-width="2.6" class="anim-curve-delay-1"/>
+              <path d="M 45 185 Q 150 170, 240 105 Q 315 55, 345 62 Q 405 78, 475 168" fill="none" stroke="#F59E0B" stroke-width="2.2" class="anim-curve-delay-2"/>
+
+              <circle cx="185" cy="185" r="5" fill="#EF4444" stroke="#FFF" stroke-width="1.5" class="animate-pulse"/>
+              <text x="155" y="168" fill="#FCA5A5" font-family="Inter" font-size="10" font-weight="bold">Nó Radial (2s)</text>
+            </svg>
+
+            <p class="text-xs text-slate-400">
+              Nota: Embora <span class="font-mono-code">|R(0)|²</span> seja máximo no núcleo para orbitais <span class="font-mono-code">s</span>, o fator geométrico <span class="font-mono-code">4πr²</span> anula <span class="font-mono-code">P(0)</span>.
+            </p>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col gap-4 justify-between">
+            <div class="q-card q-card-cyan p-4">
+              <p class="text-xs font-mono-code text-sky-400 uppercase font-bold">Raio de Bohr (Estado Fundamental)</p>
+              <p class="text-2xl font-mono-code font-bold text-white mt-1">a₀ = 0.529 Å = 52.9 pm</p>
+              <p class="text-xs text-slate-300 mt-1">Distância radial mais provável para o elétron no orbital <span class="font-mono-code">1s</span>.</p>
+            </div>
+
+            <div class="q-card q-card-purple p-4 space-y-2.5 flex-1 flex flex-col justify-center">
+              <h3 class="text-base font-bold text-white">Contagem de Nós (<span class="font-mono-code text-rose-400">ψ = 0</span>)</h3>
+              
+              <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-sky-300">Nós Radiais (Cascas esféricas)</p>
+                  <p class="text-[11px] text-slate-400">Superfícies onde <span class="font-mono-code">R_nl(r) = 0</span></p>
+                </div>
+                <span class="font-mono-code text-base font-bold text-white bg-sky-500/20 px-2.5 py-1 rounded">n − l − 1</span>
+              </div>
+
+              <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-purple-300">Nós Angulares (Planos / Cones)</p>
+                  <p class="text-[11px] text-slate-400">Superfícies onde <span class="font-mono-code">Y_lm(θ,φ) = 0</span></p>
+                </div>
+                <span class="font-mono-code text-base font-bold text-white bg-purple-500/20 px-2.5 py-1 rounded">l</span>
+              </div>
+
+              <div class="bg-slate-950/80 p-3 rounded-lg border border-amber-500/30 flex items-center justify-between">
+                <div>
+                  <p class="text-xs font-bold text-amber-300">Total de Nós do Orbital</p>
+                  <p class="text-[11px] text-slate-400">Quanto maior <span class="font-mono-code">n</span>, mais nós e maior energia</p>
+                </div>
+                <span class="font-mono-code text-base font-bold text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded">n − 1</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 flex justify-between">
+        <span>Slide 5 de 8</span>
+        <span>Nós Radiais e Angulares</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 6: GEOMETRIA DOS ORBITAIS (DESENHOS ANIMADOS)                   -->
+    <!-- ===================================================================== -->
+    <section class="slide justify-between" data-slide="6"
+      data-explanation="A parte angular Y_l^m(θ,φ) define a geometria tridimensional de cada orbital: orbitais s (l=0) possuem simetria esférica; orbitais p (l=1) têm forma de dois lóbulos opostos separados por um plano nodal; orbitais d (l=2) formam trevos de quatro lóbulos ou um duplo haltere com anel equatorial (dz²); e orbitais f (l=3) possuem 3 superfícies nodais angulares.">
+      
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/30 text-purple-300 text-xs font-semibold">
+          SIMETRIAS ESPACIAIS E FASE ONDULATÓRIA
+        </div>
+        <div class="flex items-center gap-4 text-xs font-mono-code">
+          <span class="flex items-center gap-1.5 text-rose-400"><span class="w-3 h-3 rounded-sm bg-rose-400/80 inline-block"></span>Fase (+) ψ &gt; 0</span>
+          <span class="flex items-center gap-1.5 text-sky-400"><span class="w-3 h-3 rounded-sm bg-sky-400/80 inline-block"></span>Fase (−) ψ &lt; 0</span>
+        </div>
+      </div>
+
+      <div class="my-auto space-y-5">
+        <div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white">Geometria dos orbitais s, p, d e f</h2>
+          <p class="text-slate-400 mt-1 text-base">Isosuperfícies de probabilidade e inversão de fase através dos planos nodais.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Orbital s -->
+          <div class="q-card q-card-cyan p-5 flex flex-col items-center text-center">
+            <div class="w-full flex justify-between items-center text-xs font-mono-code mb-2">
+              <span class="text-sky-400 font-bold">ORBITAL 1s</span>
+              <span class="text-slate-400">l = 0, m = 0</span>
+            </div>
+            <svg viewBox="0 0 200 180" class="w-44 h-40 my-1">
+              <defs>
+                <radialGradient id="s1Grad" cx="42%" cy="38%" r="55%">
+                  <stop offset="0%" stop-color="#FDA4AF" stop-opacity="0.95"/>
+                  <stop offset="65%" stop-color="#FB7185" stop-opacity="0.55"/>
+                  <stop offset="100%" stop-color="#E11D48" stop-opacity="0.1"/>
+                </radialGradient>
+              </defs>
+              <line x1="20" y1="90" x2="180" y2="90" stroke="#334155" stroke-dasharray="3 3"/>
+              <line x1="100" y1="15" x2="100" y2="165" stroke="#334155" stroke-dasharray="3 3"/>
+              <circle cx="100" cy="90" r="58" fill="url(#s1Grad)" stroke="#FB7185" stroke-width="1.5" class="anim-cloud"/>
+              <circle cx="100" cy="90" r="3" fill="#FFF"/>
+              <text x="168" y="85" fill="#64748B" font-size="10" font-family="JetBrains Mono">x</text>
+              <text x="105" y="24" fill="#64748B" font-size="10" font-family="JetBrains Mono">z</text>
+            </svg>
+            <h3 class="text-lg font-bold text-white mt-1">Simetria Esférica</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              Sem dependência angular (<span class="font-mono-code">Y₀⁰ = 1/√4π</span>). Não possui nós angulares; fase uniforme em todas as direções.
+            </p>
+          </div>
+
+          <!-- Orbital p -->
+          <div class="q-card q-card-purple p-5 flex flex-col items-center text-center">
+            <div class="w-full flex justify-between items-center text-xs font-mono-code mb-2">
+              <span class="text-purple-400 font-bold">ORBITAIS 2p (x, y, z)</span>
+              <span class="text-slate-400">l = 1, m = −1,0,+1</span>
+            </div>
+            <svg viewBox="0 0 200 180" class="w-44 h-40 my-1">
+              <line x1="25" y1="90" x2="175" y2="90" stroke="#F43F5E" stroke-width="1.5" stroke-dasharray="4 3" class="anim-dash"/>
+              <line x1="100" y1="12" x2="100" y2="168" stroke="#334155"/>
+              <g class="anim-cloud">
+                <path d="M 100 90 C 62 55, 68 18, 100 18 C 132 18, 138 55, 100 90 Z" fill="rgba(251,113,133,0.58)" stroke="#FB7185" stroke-width="1.5"/>
+                <path d="M 100 90 C 62 125, 68 162, 100 162 C 132 162, 138 125, 100 90 Z" fill="rgba(96,165,250,0.58)" stroke="#60A5FA" stroke-width="1.5"/>
+              </g>
+              <circle cx="100" cy="90" r="3" fill="#FFF"/>
+              <text x="132" y="84" fill="#FDA4AF" font-size="9" font-family="JetBrains Mono">Plano Nodal</text>
+              <text x="96" y="54" fill="#FFE4E6" font-size="13" font-weight="bold">+</text>
+              <text x="96" y="135" fill="#DBEAFE" font-size="14" font-weight="bold">−</text>
+            </svg>
+            <h3 class="text-lg font-bold text-white mt-1">Halteres Direcionais</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              Três orbitais ortogonais (<span class="font-mono-code">p_x, p_y, p_z</span>). Cada um possui <span class="font-mono-code text-rose-300">1 plano nodal</span> separando lóbulos de sinais opostos.
+            </p>
+          </div>
+
+          <!-- Orbital d -->
+          <div class="q-card q-card-amber p-5 flex flex-col items-center text-center">
+            <div class="w-full flex justify-between items-center text-xs font-mono-code mb-2">
+              <span class="text-amber-400 font-bold">ORBITAIS 3d (xz / z²)</span>
+              <span class="text-slate-400">l = 2, 5 estados</span>
+            </div>
+            <svg viewBox="0 0 200 180" class="w-44 h-40 my-1">
+              <line x1="25" y1="90" x2="175" y2="90" stroke="#F43F5E" stroke-width="1.2" stroke-dasharray="3 3" class="anim-dash"/>
+              <line x1="100" y1="15" x2="100" y2="165" stroke="#F43F5E" stroke-width="1.2" stroke-dasharray="3 3" class="anim-dash"/>
+              <g class="anim-cloud">
+                <ellipse cx="134" cy="56" rx="28" ry="15" transform="rotate(-45 134 56)" fill="rgba(251,113,133,0.58)" stroke="#FB7185" stroke-width="1.4"/>
+                <ellipse cx="66" cy="124" rx="28" ry="15" transform="rotate(-45 66 124)" fill="rgba(251,113,133,0.58)" stroke="#FB7185" stroke-width="1.4"/>
+                <ellipse cx="66" cy="56" rx="28" ry="15" transform="rotate(45 66 56)" fill="rgba(96,165,250,0.58)" stroke="#60A5FA" stroke-width="1.4"/>
+                <ellipse cx="134" cy="124" rx="28" ry="15" transform="rotate(45 134 124)" fill="rgba(96,165,250,0.58)" stroke="#60A5FA" stroke-width="1.4"/>
+              </g>
+              <circle cx="100" cy="90" r="3" fill="#FFF"/>
+            </svg>
+            <h3 class="text-lg font-bold text-white mt-1">Trevos e Duplo Haltere</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              Cinco orientações (<span class="font-mono-code">d_xy, d_xz, d_yz, d_x²-y², d_z²</span>), cada uma com <span class="font-mono-code text-rose-300">2 nós angulares</span> (planos ou cones).
+            </p>
+          </div>
+        </div>
+
+        <div class="q-card p-3.5 text-center border-slate-700/80">
+          <p class="text-xs sm:text-sm text-slate-300">
+            <strong class="text-amber-400">Importância Química:</strong> O sinal da fase (<span class="font-mono-code text-rose-400">+</span> / <span class="font-mono-code text-sky-400">−</span>) não é carga elétrica — determina a <strong class="text-white">interferência construtiva (ligante)</strong> ou <strong class="text-white">destrutiva (antiligante)</strong> nas ligações químicas.
+          </p>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 flex justify-between">
+        <span>Slide 6 de 8</span>
+        <span>Geometria e Fases</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 7: ARQUITETURA DO SIMULADOR 3D                                  -->
+    <!-- ===================================================================== -->
+    <section class="slide justify-between" data-slide="7"
+      data-explanation="Para gerar os orbitais de n = 1 até n = 7 com rigor científico, o explorador 3D calcula em tempo real os polinómios associados de Laguerre L_{n-l-1}^{2l+1}(2r/na₀) combinados com os harmónicos esféricos reais Y_l^m(θ,φ) em coordenadas cartesianas. O botão Corte 3D (y ≤ 0) permite ao apresentador abrir o orbital ao meio quando quiser revelar as camadas concêntricas internas.">
+      
+      <div class="flex items-center justify-between">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold">
+          MODELAÇÃO COMPUTACIONAL 
+        </div>
+        <span class="text-xs font-mono-code text-slate-400">LAGUERRE + HARMÔNICOS ESFÉRICOS</span>
+      </div>
+
+      <div class="my-auto space-y-6">
+        <div>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white">Como é calculado a animação 3D?</h2>
+          <p class="text-slate-400 mt-1 text-base">Avaliação analítica exacta da função de onda ψ_n,l,m(r, θ, φ) sem aproximações.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="q-card p-5 relative">
+            <span class="text-xs font-mono-code text-sky-400 font-bold">ETAPA 01</span>
+            <h3 class="text-lg font-bold text-white mt-1 mb-2">Grelha Voxel 3D</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Discretizamos o espaço numa grelha cúbica <span class="font-mono-code">N³</span> ajustada automaticamente ao raio máximo <span class="font-mono-code">r_max(n)</span> de cada nível.
+            </p>
+          </div>
+
+          <div class="q-card q-card-purple p-5 relative">
+            <span class="text-xs font-mono-code text-purple-400 font-bold">ETAPA 02</span>
+            <h3 class="text-lg font-bold text-white mt-1 mb-2">Polinômios de Laguerre</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Calculamos <span class="font-mono-code text-purple-300">R_nl(r)</span> recursivamente para qualquer <span class="font-mono-code">n ∈ [1,7]</span>, gerando todos os <span class="font-mono-code">n − l − 1</span> nós radiais.
+            </p>
+          </div>
+
+          <div class="q-card q-card-amber p-5 relative">
+            <span class="text-xs font-mono-code text-amber-400 font-bold">ETAPA 03</span>
+            <h3 class="text-lg font-bold text-white mt-1 mb-2">Harmônicos Reais</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Aplicamos as expressões cartesianas exactas de <span class="font-mono-code">s, p, d, f, g</span> (incluindo os 7 orbitais <span class="font-mono-code">f</span>: <span class="font-mono-code">f_z³, f_xz², f_yz², f_xyz…</span>).
+            </p>
+          </div>
+
+          <div class="q-card q-card-cyan p-5 relative">
+            <span class="text-xs font-mono-code text-teal-400 font-bold">ETAPA 04</span>
+            <h3 class="text-lg font-bold text-white mt-1 mb-2">Corte Opcional</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Renderizamos o orbital completo em 3D e deixamos o botão <span class="text-rose-300 font-semibold">Corte 3D</span> à escolha para revelar camadas internas.
+            </p>
+          </div>
+        </div>
+
+        <div class="q-card p-4 bg-slate-950/90 border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
+          <pre class="font-mono-code text-xs text-slate-300 overflow-x-auto leading-relaxed"><code><span class="text-slate-500">// Solução Analítica Exacta: R_nl(r) · Y_lm(x, y, z) para n = 1 … 7</span>
+<span class="text-purple-400">const</span> rho = (<span class="text-emerald-400">2</span> * r) / n;
+<span class="text-purple-400">const</span> radial = Math.<span class="text-sky-400">pow</span>(rho, l) * Math.<span class="text-sky-400">exp</span>(-rho / <span class="text-emerald-400">2</span>) * <span class="text-sky-400">assocLaguerre</span>(n - l - <span class="text-emerald-400">1</span>, <span class="text-emerald-400">2</span> * l + <span class="text-emerald-400">1</span>, rho);
+<span class="text-purple-400">const</span> psi = radial * <span class="text-sky-400">realSphericalHarmonic</span>(l, mKey, x, y, z, r);</code></pre>
+          <button onclick="goToSlide(8)" class="shrink-0 px-5 py-3 rounded-xl bg-gradient-to-r from-teal-400 to-sky-500 hover:from-teal-300 hover:to-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-teal-500/25 transition cursor-pointer">
+            Abrir animação 3D →
+          </button>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-500 flex justify-between">
+        <span>Slide 7 de 8</span>
+        <span>Arquitetura Matemática</span>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 8: EXPLORADOR 3D CIENTÍFICO (NÍVEIS 1 A 7)                      -->
+    <!-- ===================================================================== -->
+    <section class="slide justify-between !py-3 !px-5 sm:!px-8" data-slide="8"
+      data-explanation="No Explorador 3D você pode selecionar qualquer nível principal de n = 1 até n = 7 e explorar todos os subníveis científicos correspondentes (s, p, d, f e g). Por padrão, todos os orbitais são exibidos inteiros em 3D; se desejar observar as camadas internas de orbitais com nós radiais (como 2s, 3s, 3p, 4d ou 4f), basta clicar no botão Corte 3D.">
+      
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs font-semibold">
+            SIMULAÇÃO INTERATIVA · NÍVEIS 1 A 7
+          </span>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Orbitais do Hidrogênio 3D</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="hidden md:inline text-xs text-slate-400 font-mono-code">Arraste para rodar · Scroll para zoom</span>
+          <button id="btnFullscreenSim" class="px-3 py-1.5 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/40 text-teal-300 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+            <span id="fsBtnLabel">Tela inteira</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="simulatorContainer" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0">
+        
+        <!-- CANVAS 3D INTERATIVO -->
+        <div class="lg:col-span-8 bg-[#07111f] border border-slate-800/90 rounded-2xl relative overflow-hidden flex flex-col min-h-[300px] shadow-2xl" id="canvasWrapper">
+          <canvas id="orbitalCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+          <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+            <div class="px-3 py-1.5 rounded-lg bg-[#081324]/85 backdrop-blur-md border border-slate-800 text-xs font-mono-code flex items-center gap-2">
+              <span id="legendPosDot" class="w-2.5 h-2.5 rounded-sm inline-block" style="background-color: #ff5e7e; box-shadow: 0 0 8px #ff5e7e;"></span>
+              <span class="text-slate-200">+ positiva (ψ &gt; 0)</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-lg bg-[#081324]/85 backdrop-blur-md border border-slate-800 text-xs font-mono-code flex items-center gap-2">
+              <span id="legendNegDot" class="w-2.5 h-2.5 rounded-sm inline-block" style="background-color: #4aa8ff; box-shadow: 0 0 8px #4aa8ff;"></span>
+              <span class="text-slate-200">− negativa (ψ &lt; 0)</span>
+            </div>
+          </div>
+
+          <div class="hidden sm:flex absolute top-3 right-3 flex-col items-end gap-1 pointer-events-none">
+            <div class="px-3 py-1 rounded-lg bg-[#081324]/85 backdrop-blur-md border border-slate-800 text-xs font-mono-code text-teal-300 font-bold" id="quantumNumbersTag">
+              2pz · n=2, l=1, m=0 · E = −3.40 eV
+            </div>
+            <div class="px-2.5 py-1 rounded-md bg-[#081324]/75 border border-slate-800/80 text-[11px] font-mono-code text-slate-300" id="waveFormulaDisplay">
+              ψ₂,₁,₀ = R₂,₁(r) · (z / r)
+            </div>
+          </div>
+
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="flex items-center gap-2">
+              <div class="px-2.5 py-1 rounded-md bg-[#081324]/80 border border-slate-800/80 text-[11px] font-mono-code text-slate-400">
+                Nós: <span id="nodesSummaryTag" class="text-slate-200">1 total (0 radiais, 1 angular)</span>
+              </div>
+              <div id="sliceBadge" class="hidden px-2.5 py-1 rounded-md bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[11px] font-mono-code">
+                ✂ Corte Ativo (y ≤ 0)
+              </div>
+            </div>
+            <div class="ml-auto px-2.5 py-1 rounded-md bg-[#081324]/85 border border-slate-800/80 text-[11px] font-mono-code text-slate-300">
+              Eixos: <span class="text-rose-400 font-bold">X</span> · <span class="text-emerald-400 font-bold">Y</span> · <span class="text-sky-400 font-bold">Z</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAINEL LATERAL ESTILO EXPLORADOR 3D -->
+        <div class="lg:col-span-4 bg-[#081221] border border-slate-800/90 rounded-2xl p-3.5 flex flex-col justify-between gap-2 overflow-y-auto shadow-2xl">
+          
+          <!-- Seletor de Nível Principal n (1 até 7) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-white uppercase tracking-wide">1. Nível Principal (n = 1 … 7)</span>
+              <span id="orbitalBadge" class="text-[11px] font-mono-code uppercase tracking-wider px-2 py-0.5 rounded bg-teal-400/15 text-teal-300 font-bold">2pz</span>
+            </div>
+            <div id="levelButtonsRow" class="grid grid-cols-7 gap-1">
+              <!-- Botões n=1 até n=7 gerados via JS -->
+            </div>
+          </div>
+
+          <!-- Seletor de Subnível e Orientação (s, p, d, f, g) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-white uppercase tracking-wide">2. Subnível e Orientação</span>
+              <span id="subshellHint" class="text-[10px] font-mono-code text-slate-400">l = 0 … n−1</span>
+            </div>
+            <div id="orbitalButtonsGrid" class="grid grid-cols-4 gap-1 max-h-24 overflow-y-auto pr-0.5">
+              <!-- Botões dos orbitais do nível escolhido gerados via JS -->
+            </div>
+          </div>
+
+          <!-- Leitura da forma -->
+          <div class="space-y-2 pt-2 border-t border-slate-800/90">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white uppercase tracking-wide">Leitura da forma</span>
+              <span class="text-[10px] font-mono-code uppercase tracking-widest text-slate-400">EM TEMPO REAL</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-300">Resolução visual</span>
+                <span id="resValueDisplay" class="font-mono-code text-teal-300 font-semibold">48³ pontos</span>
+              </div>
+              <input id="resSlider" type="range" min="28" max="64" step="4" value="48" class="teal-slider w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-300">Limiar da isosuperfície</span>
+                <span id="isoValueDisplay" class="font-mono-code text-teal-300 font-semibold">6%</span>
+              </div>
+              <input id="isoSlider" type="range" min="1" max="35" step="1" value="6" class="teal-slider w-full">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] mb-0.5">
+                <span class="text-slate-300">Transparência</span>
+                <span id="alphaValueDisplay" class="font-mono-code text-teal-300 font-semibold">78%</span>
+              </div>
+              <input id="alphaSlider" type="range" min="15" max="100" step="1" value="78" class="teal-slider w-full">
+            </div>
+          </div>
+
+          <!-- Paleta de fases -->
+          <div class="space-y-1.5 pt-2 border-t border-slate-800/90">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white uppercase tracking-wide">Paleta de fases</span>
+              <span class="text-[10px] font-mono-code uppercase tracking-widest text-slate-400">PERSONALIZÁVEL</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#0B172A] border border-slate-800 hover:border-slate-600 cursor-pointer transition">
+                <input id="colorPosInput" type="color" value="#ff5e7e" class="phase-color-picker">
+                <span class="text-xs font-medium text-slate-200"><strong class="text-white">+</strong> positiva</span>
+              </label>
+
+              <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#0B172A] border border-slate-800 hover:border-slate-600 cursor-pointer transition">
+                <input id="colorNegInput" type="color" value="#4aa8ff" class="phase-color-picker">
+                <span class="text-xs font-medium text-slate-200"><strong class="text-white">−</strong> negativa</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Botões de Ação -->
+          <div class="space-y-1.5 pt-2 border-t border-slate-800/90">
+            <div class="grid grid-cols-12 gap-1.5">
+              <button id="btnRefreshOrbital" class="col-span-8 py-2 px-2.5 rounded-xl bg-[#7CE8DC] hover:bg-[#99f2e8] text-[#051318] font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-lg shadow-teal-400/15 cursor-pointer">
+                <span class="text-sm leading-none">↻</span>
+                <span>Atualizar orbital</span>
+              </button>
+
+              <button id="btnResetAll" class="col-span-4 py-2 px-2 rounded-xl bg-[#0B172A] hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-semibold text-xs transition cursor-pointer">
+                Repor
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="btnToggleSpin" class="py-1.5 px-1.5 rounded-xl bg-[#0E1E36] hover:bg-[#132744] border border-teal-400/40 text-teal-200 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer">
+                <span id="spinIcon">◉</span>
+                <span id="spinBtnText">Rotação</span>
+              </button>
+
+              <button id="btnToggleSlice" class="py-1.5 px-1.5 rounded-xl bg-[#0B172A] hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer">
+                <span>✂</span>
+                <span id="sliceBtnText">Corte 3D</span>
+              </button>
+
+              <button id="btnToggleAmbient" class="py-1.5 px-1.5 rounded-xl bg-[#0E1E36] hover:bg-[#132744] border border-teal-400/40 text-teal-200 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer">
+                <span id="ambientIcon">✦</span>
+                <span>Luz</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- GAVETA DISCRETA DE EXPLICAÇÃO -->
+  <aside id="explanationDrawer" class="explanation-drawer">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs font-bold">EXPLICAÇÃO</span>
+        <span id="explanationSlideBadge" class="font-mono-code text-xs text-slate-400">Slide 1 de 8</span>
+      </div>
+      <button id="closeExplanationBtn" class="text-slate-400 hover:text-white text-sm px-1.5 cursor-pointer">✕</button>
+    </div>
+    <p id="explanationContent" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+  </aside>
+
+  <!-- RODAPÉ DE CONTROLO DA APRESENTAÇÃO -->
+  <footer class="h-14 bg-slate-950/95 border-t border-slate-800/90 px-4 sm:px-6 flex items-center justify-between z-50">
+    <div class="text-xs font-mono-code text-slate-400 hidden sm:block">
+      Orbitais do Hidrogênio · H (Z=1)
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3 mx-auto sm:mx-0">
+      <button id="prevBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-35 border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer">
+        ← Anterior
+      </button>
+      <div id="slideDots" class="hidden sm:flex items-center gap-1.5 px-2"></div>
+      <span id="slideCounter" class="font-mono-code text-xs sm:text-sm font-semibold text-slate-300 min-w-[54px] text-center">
+        1 / 8
+      </span>
+      <button id="nextBtn" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 disabled:opacity-35 border border-sky-400/40 text-xs sm:text-sm font-semibold text-sky-300 transition cursor-pointer">
+        Próximo →
+      </button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="toggleExplanationBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-medium text-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+        <span>📖</span>
+        <span>Explicação</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA DA APRESENTAÇÃO E MOTOR ANALÍTICO CIENTÍFICO (n = 1 … 7)         -->
+  <!-- ======================================================================= -->
+  <script>
+    /* -----------------------------------------------------------------------
+     * 1. NAVEGAÇÃO DE SLIDES E PAINEL DE EXPLICAÇÃO
+     * ----------------------------------------------------------------------- */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const totalSlides = slides.length;
+    let currentSlide = 1;
+
+    const progressBar = document.getElementById('progressBar');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const slideDotsContainer = document.getElementById('slideDots');
+
+    const explanationDrawer = document.getElementById('explanationDrawer');
+    const toggleExplanationBtn = document.getElementById('toggleExplanationBtn');
+    const closeExplanationBtn = document.getElementById('closeExplanationBtn');
+    const explanationSlideBadge = document.getElementById('explanationSlideBadge');
+    const explanationContent = document.getElementById('explanationContent');
+
+    slides.forEach((_, idx) => {
+      const dot = document.createElement('button');
+      dot.className = 'w-2 h-2 rounded-full transition-all cursor-pointer ' + (idx === 0 ? 'bg-sky-400 w-5' : 'bg-slate-700 hover:bg-slate-500');
+      dot.title = `Ir para o Slide ${idx + 1}`;
+      dot.addEventListener('click', () => goToSlide(idx + 1));
+      slideDotsContainer.appendChild(dot);
+    });
+
+    function updateSlideUI() {
+      slides.forEach((slide, idx) => {
+        const slideNum = idx + 1;
+        slide.classList.remove('active', 'prev');
+        if (slideNum === currentSlide) {
+          slide.classList.add('active');
+        } else if (slideNum < currentSlide) {
+          slide.classList.add('prev');
+        }
+      });
+
+      const pct = (currentSlide / totalSlides) * 100;
+      progressBar.style.width = `${pct}%`;
+      slideCounter.textContent = `${currentSlide} / ${totalSlides}`;
+      prevBtn.disabled = currentSlide === 1;
+      nextBtn.disabled = currentSlide === totalSlides;
+
+      Array.from(slideDotsContainer.children).forEach((dot, idx) => {
+        if (idx + 1 === currentSlide) {
+          dot.className = 'h-2 w-5 rounded-full bg-sky-400 transition-all cursor-pointer';
+        } else {
+          dot.className = 'h-2 w-2 rounded-full bg-slate-700 hover:bg-slate-500 transition-all cursor-pointer';
+        }
+      });
+
+      const activeSlideEl = slides[currentSlide - 1];
+      explanationSlideBadge.textContent = `Slide ${currentSlide} de ${totalSlides}`;
+      explanationContent.textContent = activeSlideEl.dataset.explanation || '';
+
+      if (currentSlide === 8) {
+        requestAnimationFrame(() => resizeCanvas());
+      }
+    }
+
+    function goToSlide(n) {
+      if (n < 1 || n > totalSlides) return;
+      currentSlide = n;
+      updateSlideUI();
+    }
+
+    prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        goToSlide(currentSlide + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        goToSlide(currentSlide - 1);
+      } else if (e.key === 'Escape') {
+        if (simulatorContainer.classList.contains('simulator-fullscreen')) {
+          toggleSimulatorFullscreen();
+        }
+      }
+    });
+
+    toggleExplanationBtn.addEventListener('click', () => {
+      explanationDrawer.classList.toggle('open');
+      toggleExplanationBtn.classList.toggle('border-sky-400');
+      toggleExplanationBtn.classList.toggle('text-sky-300');
+    });
+    closeExplanationBtn.addEventListener('click', () => {
+      explanationDrawer.classList.remove('open');
+      toggleExplanationBtn.classList.remove('border-sky-400', 'text-sky-300');
+    });
+
+    /* -----------------------------------------------------------------------
+     * 2. FUNÇÕES DE ONDA ANALÍTICAS EXACTAS DO HIDROGÊNIO (n = 1 … 7)
+     * ----------------------------------------------------------------------- */
+
+    function assocLaguerre(k, alpha, x) {
+      if (k === 0) return 1.0;
+      if (k === 1) return 1.0 + alpha - x;
+      let L0 = 1.0;
+      let L1 = 1.0 + alpha - x;
+      for (let i = 1; i < k; i++) {
+        const L2 = ((2 * i + 1 + alpha - x) * L1 - (i + alpha) * L0) / (i + 1);
+        L0 = L1;
+        L1 = L2;
+      }
+      return L1;
+    }
+
+    const SUBSHELL_TEMPLATES = [
+      // l = 0 (s)
+      { l: 0, m: '0', suffix: 's', formulaAngular: '1', evalAngular: (x, y, z, r) => 1.0 },
+      // l = 1 (p)
+      { l: 1, m: '0', suffix: 'pz', formulaAngular: '(z/r)', evalAngular: (x, y, z, r) => z / r },
+      { l: 1, m: '+1', suffix: 'px', formulaAngular: '(x/r)', evalAngular: (x, y, z, r) => x / r },
+      { l: 1, m: '−1', suffix: 'py', formulaAngular: '(y/r)', evalAngular: (x, y, z, r) => y / r },
+      // l = 2 (d)
+      { l: 2, m: '0', suffix: 'dz²', formulaAngular: '(3z² − r²)/r²', evalAngular: (x, y, z, r) => (3 * z * z - r * r) / (r * r) },
+      { l: 2, m: '+1', suffix: 'dxz', formulaAngular: '(xz)/r²', evalAngular: (x, y, z, r) => (x * z) / (r * r) },
+      { l: 2, m: '−1', suffix: 'dyz', formulaAngular: '(yz)/r²', evalAngular: (x, y, z, r) => (y * z) / (r * r) },
+      { l: 2, m: '−2', suffix: 'dxy', formulaAngular: '(xy)/r²', evalAngular: (x, y, z, r) => (x * y) / (r * r) },
+      { l: 2, m: '+2', suffix: 'dx²−y²', formulaAngular: '(x² − y²)/r²', evalAngular: (x, y, z, r) => (x * x - y * y) / (r * r) },
+      // l = 3 (f)
+      { l: 3, m: '0', suffix: 'fz³', formulaAngular: 'z(5z² − 3r²)/r³', evalAngular: (x, y, z, r) => (z * (5 * z * z - 3 * r * r)) / (r * r * r) },
+      { l: 3, m: '+1', suffix: 'fxz²', formulaAngular: 'x(5z² − r²)/r³', evalAngular: (x, y, z, r) => (x * (5 * z * z - r * r)) / (r * r * r) },
+      { l: 3, m: '−1', suffix: 'fyz²', formulaAngular: 'y(5z² − r²)/r³', evalAngular: (x, y, z, r) => (y * (5 * z * z - r * r)) / (r * r * r) },
+      { l: 3, m: '−2', suffix: 'fxyz', formulaAngular: '(xyz)/r³', evalAngular: (x, y, z, r) => (x * y * z) / (r * r * r) },
+      { l: 3, m: '+2', suffix: 'fz(x²−y²)', formulaAngular: 'z(x² − y²)/r³', evalAngular: (x, y, z, r) => (z * (x * x - y * y)) / (r * r * r) },
+      { l: 3, m: '+3', suffix: 'fx(x²−3y²)', formulaAngular: 'x(x² − 3y²)/r³', evalAngular: (x, y, z, r) => (x * (x * x - 3 * y * y)) / (r * r * r) },
+      { l: 3, m: '−3', suffix: 'fy(3x²−y²)', formulaAngular: 'y(3x² − y²)/r³', evalAngular: (x, y, z, r) => (y * (3 * x * x - y * y)) / (r * r * r) },
+      // l = 4 (g)
+      { l: 4, m: '0', suffix: 'gz⁴', formulaAngular: '(35z⁴ − 30z²r² + 3r⁴)/r⁴', evalAngular: (x, y, z, r) => (35 * Math.pow(z, 4) - 30 * z * z * r * r + 3 * Math.pow(r, 4)) / Math.pow(r, 4) },
+      { l: 4, m: '+4', suffix: 'gx⁴+y⁴', formulaAngular: '(x⁴ − 6x²y² + y⁴)/r⁴', evalAngular: (x, y, z, r) => (Math.pow(x, 4) - 6 * x * x * y * y + Math.pow(y, 4)) / Math.pow(r, 4) }
+    ];
+
+    // Estado do Explorador 3D (Corte 3D inicia DESATIVADO por padrão)
+    let selectedN = 2;
+    let selectedTemplate = SUBSHELL_TEMPLATES[1]; // 2pz inicial
+    let gridResolution = 48;
+    let isoThreshold = 0.06; // 6%
+    let opacityLevel = 0.78; // 78%
+    let posColorHex = '#ff5e7e';
+    let negColorHex = '#4aa8ff';
+    let posRgb = { r: 255, g: 94, b: 126 };
+    let negRgb = { r: 74, g: 168, b: 255 };
+
+    let autoRotate = true;
+    let sliceActive = false;
+    let ambientLightOn = true;
+    let rotX = -0.36;
+    let rotY = 0.58;
+    let zoomScale = 1.0;
+    let voxelPoints = [];
+
+    // Elementos DOM
+    const canvas = document.getElementById('orbitalCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+    const levelButtonsRow = document.getElementById('levelButtonsRow');
+    const orbitalButtonsGrid = document.getElementById('orbitalButtonsGrid');
+    const orbitalBadge = document.getElementById('orbitalBadge');
+    const quantumNumbersTag = document.getElementById('quantumNumbersTag');
+    const waveFormulaDisplay = document.getElementById('waveFormulaDisplay');
+    const nodesSummaryTag = document.getElementById('nodesSummaryTag');
+
+    const resSlider = document.getElementById('resSlider');
+    const resValueDisplay = document.getElementById('resValueDisplay');
+    const isoSlider = document.getElementById('isoSlider');
+    const isoValueDisplay = document.getElementById('isoValueDisplay');
+    const alphaSlider = document.getElementById('alphaSlider');
+    const alphaValueDisplay = document.getElementById('alphaValueDisplay');
+
+    const colorPosInput = document.getElementById('colorPosInput');
+    const colorNegInput = document.getElementById('colorNegInput');
+    const legendPosDot = document.getElementById('legendPosDot');
+    const legendNegDot = document.getElementById('legendNegDot');
+
+    const btnRefreshOrbital = document.getElementById('btnRefreshOrbital');
+    const btnResetAll = document.getElementById('btnResetAll');
+    const btnToggleSpin = document.getElementById('btnToggleSpin');
+    const spinBtnText = document.getElementById('spinBtnText');
+    const spinIcon = document.getElementById('spinIcon');
+    const btnToggleSlice = document.getElementById('btnToggleSlice');
+    const sliceBtnText = document.getElementById('sliceBtnText');
+    const sliceBadge = document.getElementById('sliceBadge');
+    const btnToggleAmbient = document.getElementById('btnToggleAmbient');
+    const ambientIcon = document.getElementById('ambientIcon');
+
+    const btnFullscreenSim = document.getElementById('btnFullscreenSim');
+    const fsBtnLabel = document.getElementById('fsBtnLabel');
+    const simulatorContainer = document.getElementById('simulatorContainer');
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const num = parseInt(clean, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    for (let n = 1; n <= 7; n++) {
+      const btn = document.createElement('button');
+      btn.textContent = `n=${n}`;
+      btn.dataset.levelN = n;
+      btn.className = 'level-btn py-1.5 rounded-lg font-mono-code text-[11px] font-bold border transition cursor-pointer';
+      btn.addEventListener('click', () => selectPrincipalLevel(n));
+      levelButtonsRow.appendChild(btn);
+    }
+
+    function setSliceState(active) {
+      sliceActive = active;
+      if (sliceActive) {
+        btnToggleSlice.className = 'py-1.5 px-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer';
+        sliceBtnText.textContent = 'Corte: ON';
+        sliceBadge.classList.remove('hidden');
+      } else {
+        btnToggleSlice.className = 'py-1.5 px-1.5 rounded-xl bg-[#0B172A] hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer';
+        sliceBtnText.textContent = 'Corte 3D';
+        sliceBadge.classList.add('hidden');
+      }
+    }
+
+    function selectPrincipalLevel(n) {
+      selectedN = n;
+      document.querySelectorAll('.level-btn').forEach((btn) => {
+        if (parseInt(btn.dataset.levelN, 10) === selectedN) {
+          btn.className = 'level-btn py-1.5 rounded-lg font-mono-code text-[11px] font-bold border bg-teal-400/20 border-teal-300 text-teal-200 shadow-[0_0_10px_rgba(94,234,212,0.25)] cursor-pointer';
+        } else {
+          btn.className = 'level-btn py-1.5 rounded-lg font-mono-code text-[11px] font-medium border bg-[#0B172A] border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 cursor-pointer';
+        }
+      });
+
+      const allowedTemplates = SUBSHELL_TEMPLATES.filter((t) => t.l <= selectedN - 1);
+      orbitalButtonsGrid.innerHTML = '';
+
+      allowedTemplates.forEach((tpl) => {
+        const btn = document.createElement('button');
+        btn.textContent = `${selectedN}${tpl.suffix}`;
+        btn.dataset.suffix = tpl.suffix;
+        btn.className = 'orb-btn py-1 px-1 rounded-lg font-mono-code text-[11px] font-semibold border transition cursor-pointer truncate';
+        btn.title = `${selectedN}${tpl.suffix} (l=${tpl.l}, m=${tpl.m})`;
+        btn.addEventListener('click', () => selectSubshellTemplate(tpl));
+        orbitalButtonsGrid.appendChild(btn);
+      });
+
+      const stillValid = allowedTemplates.find((t) => t.suffix === selectedTemplate.suffix);
+      const nextTemplate = stillValid || allowedTemplates[allowedTemplates.length - 1];
+      selectSubshellTemplate(nextTemplate);
+    }
+
+    function selectSubshellTemplate(tpl) {
+      selectedTemplate = tpl;
+      const n = selectedN;
+      const l = tpl.l;
+      const label = `${n}${tpl.suffix}`;
+      const energy = (-13.6 / (n * n)).toFixed(2);
+      const radialNodes = n - l - 1;
+      const angularNodes = l;
+      const totalNodes = n - 1;
+
+      orbitalBadge.textContent = label;
+      quantumNumbersTag.textContent = `${label} · n=${n}, l=${l}, m=${tpl.m} · E = ${energy} eV`;
+      waveFormulaDisplay.textContent = `ψ_${n},${l} = R_${n},${l}(r) · ${tpl.formulaAngular}`;
+      nodesSummaryTag.textContent = `${totalNodes} ${totalNodes === 1 ? 'total' : 'totais'} (${radialNodes} ${radialNodes === 1 ? 'radial' : 'radiais'}, ${angularNodes} ${angularNodes === 1 ? 'angular' : 'angulares'})`;
+
+      document.querySelectorAll('.orb-btn').forEach((btn) => {
+        if (btn.dataset.suffix === tpl.suffix) {
+          btn.className = 'orb-btn py-1 px-1 rounded-lg font-mono-code text-[11px] font-bold border bg-teal-400/20 border-teal-300 text-teal-200 shadow-[0_0_10px_rgba(94,234,212,0.25)] cursor-pointer truncate';
+        } else {
+          btn.className = 'orb-btn py-1 px-1 rounded-lg font-mono-code text-[11px] font-medium border bg-[#0B172A] border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 cursor-pointer truncate';
+        }
+      });
+
+      // Mantém o estado de corte escolhido pelo utilizador (desativado por padrão)
+      buildIsosurfaceGrid();
+    }
+
+    function buildIsosurfaceGrid() {
+      const n = selectedN;
+      const l = selectedTemplate.l;
+      const evalAngular = selectedTemplate.evalAngular;
+
+      const maxR = 2.4 * n * n + 2.8 * n;
+      const N = gridResolution;
+      const rawSamples = [];
+      let maxPosWeight = 1e-12;
+      let maxNegWeight = 1e-12;
+
+      const step = (2 * maxR) / (N - 1);
+      const jitterAmp = step * 0.30;
+      const radialNodes = n - l - 1;
+      const laguerreAlpha = 2 * l + 1;
+
+      for (let ix = 0; ix < N; ix++) {
+        const bx = -maxR + ix * step;
+        for (let iy = 0; iy < N; iy++) {
+          const by = -maxR + iy * step;
+          for (let iz = 0; iz < N; iz++) {
+            const bz = -maxR + iz * step;
+
+            const x = bx + (Math.random() - 0.5) * jitterAmp;
+            const y = by + (Math.random() - 0.5) * jitterAmp;
+            const z = bz + (Math.random() - 0.5) * jitterAmp;
+
+            const r2 = x * x + y * y + z * z;
+            if (r2 > maxR * maxR || r2 < 1e-8) continue;
+
+            const r = Math.sqrt(r2);
+            const rho = (2.0 * r) / n;
+
+            const radial = Math.pow(rho, l) * Math.exp(-rho * 0.5) * assocLaguerre(radialNodes, laguerreAlpha, rho);
+            const angular = evalAngular(x, y, z, r);
+            const psi = radial * angular;
+
+            const visualWeight = Math.pow(Math.abs(psi), 0.72) * Math.pow(r / maxR, 0.35);
+
+            if (psi >= 0) {
+              if (visualWeight > maxPosWeight) maxPosWeight = visualWeight;
+            } else {
+              if (visualWeight > maxNegWeight) maxNegWeight = visualWeight;
+            }
+
+            rawSamples.push({ x, y, z, psi, visualWeight });
+          }
+        }
+      }
+
+      const filtered = [];
+      const normScale = 1.0 / maxR;
+      const minThreshold = Math.max(0.01, isoThreshold);
+
+      for (let i = 0; i < rawSamples.length; i++) {
+        const s = rawSamples[i];
+        const phaseMax = s.psi >= 0 ? maxPosWeight : maxNegWeight;
+        const rel = s.visualWeight / phaseMax;
+
+        if (rel >= minThreshold) {
+          const intensity = Math.min(1, Math.pow((rel - minThreshold) / (1 - minThreshold + 1e-5), 0.45));
+          filtered.push({
+            x: s.x * normScale,
+            y: s.y * normScale,
+            z: s.z * normScale,
+            phase: s.psi >= 0 ? 1 : -1,
+            intensity
+          });
+        }
+      }
+
+      voxelPoints = filtered;
+    }
+
+    resSlider.addEventListener('input', (e) => {
+      gridResolution = parseInt(e.target.value, 10);
+      resValueDisplay.textContent = `${gridResolution}³ pontos`;
+      buildIsosurfaceGrid();
+    });
+
+    isoSlider.addEventListener('input', (e) => {
+      const pct = parseInt(e.target.value, 10);
+      isoThreshold = pct / 100;
+      isoValueDisplay.textContent = `${pct}%`;
+      buildIsosurfaceGrid();
+    });
+
+    alphaSlider.addEventListener('input', (e) => {
+      const pct = parseInt(e.target.value, 10);
+      opacityLevel = pct / 100;
+      alphaValueDisplay.textContent = `${pct}%`;
+    });
+
+    colorPosInput.addEventListener('input', (e) => {
+      posColorHex = e.target.value;
+      posRgb = hexToRgb(posColorHex);
+      legendPosDot.style.backgroundColor = posColorHex;
+      legendPosDot.style.boxShadow = `0 0 8px ${posColorHex}`;
+    });
+
+    colorNegInput.addEventListener('input', (e) => {
+      negColorHex = e.target.value;
+      negRgb = hexToRgb(negColorHex);
+      legendNegDot.style.backgroundColor = negColorHex;
+      legendNegDot.style.boxShadow = `0 0 8px ${negColorHex}`;
+    });
+
+    btnRefreshOrbital.addEventListener('click', () => buildIsosurfaceGrid());
+
+    btnResetAll.addEventListener('click', () => {
+      gridResolution = 48;
+      resSlider.value = 48;
+      resValueDisplay.textContent = '48³ pontos';
+
+      isoThreshold = 0.06;
+      isoSlider.value = 6;
+      isoValueDisplay.textContent = '6%';
+
+      opacityLevel = 0.78;
+      alphaSlider.value = 78;
+      alphaValueDisplay.textContent = '78%';
+
+      posColorHex = '#ff5e7e';
+      negColorHex = '#4aa8ff';
+      colorPosInput.value = posColorHex;
+      colorNegInput.value = negColorHex;
+      posRgb = hexToRgb(posColorHex);
+      negRgb = hexToRgb(negColorHex);
+      legendPosDot.style.backgroundColor = posColorHex;
+      legendPosDot.style.boxShadow = `0 0 8px ${posColorHex}`;
+      legendNegDot.style.backgroundColor = negColorHex;
+      legendNegDot.style.boxShadow = `0 0 8px ${negColorHex}`;
+
+      setSliceState(false);
+
+      rotX = -0.36;
+      rotY = 0.58;
+      zoomScale = 1.0;
+
+      buildIsosurfaceGrid();
+    });
+
+    btnToggleSpin.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      if (autoRotate) {
+        btnToggleSpin.className = 'py-1.5 px-1.5 rounded-xl bg-[#0E1E36] hover:bg-[#132744] border border-teal-400/40 text-teal-200 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer';
+        spinIcon.textContent = '◉';
+        spinBtnText.textContent = 'Rotação';
+      } else {
+        btnToggleSpin.className = 'py-1.5 px-1.5 rounded-xl bg-[#0B172A] hover:bg-slate-800 border border-slate-700/80 text-slate-400 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer';
+        spinIcon.textContent = '○';
+        spinBtnText.textContent = 'Pausado';
+      }
+    });
+
+    btnToggleSlice.addEventListener('click', () => {
+      setSliceState(!sliceActive);
+    });
+
+    btnToggleAmbient.addEventListener('click', () => {
+      ambientLightOn = !ambientLightOn;
+      if (ambientLightOn) {
+        btnToggleAmbient.className = 'py-1.5 px-1.5 rounded-xl bg-[#0E1E36] hover:bg-[#132744] border border-teal-400/40 text-teal-200 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer';
+        ambientIcon.textContent = '✦';
+      } else {
+        btnToggleAmbient.className = 'py-1.5 px-1.5 rounded-xl bg-[#0B172A] hover:bg-slate-800 border border-slate-700/80 text-slate-400 font-semibold text-[11px] transition flex items-center justify-center gap-1 cursor-pointer';
+        ambientIcon.textContent = '✧';
+      }
+    });
+
+    function toggleSimulatorFullscreen() {
+      const isFs = simulatorContainer.classList.toggle('simulator-fullscreen');
+      fsBtnLabel.textContent = isFs ? 'Sair do Ecrã Inteiro (ESC)' : 'Ecrã Inteiro no Explorador';
+      setTimeout(resizeCanvas, 50);
+    }
+
+    btnFullscreenSim.addEventListener('click', toggleSimulatorFullscreen);
+
+    /* -----------------------------------------------------------------------
+     * 3. PROJEÇÃO 3D, EIXOS X, Y, Z E LOOP DE RENDERIZAÇÃO
+     * ----------------------------------------------------------------------- */
+    let canvasWidth = 600;
+    let canvasHeight = 400;
+
+    function resizeCanvas() {
+      if (!canvasWrapper) return;
+      const rect = canvasWrapper.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasWidth = rect.width;
+      canvasHeight = rect.height;
+      canvas.width = canvasWidth * dpr;
+      canvas.height = canvasHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    let isDragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointerX;
+      const dy = e.clientY - lastPointerY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      rotY += dx * 0.008;
+      rotX += dy * 0.008;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 0.92;
+      zoomScale = Math.min(2.6, Math.max(0.45, zoomScale * factor));
+    }, { passive: false });
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        lastPointerX = e.touches[0].clientX;
+        lastPointerY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - lastPointerX;
+      const dy = e.touches[0].clientY - lastPointerY;
+      lastPointerX = e.touches[0].clientX;
+      lastPointerY = e.touches[0].clientY;
+      rotY += dx * 0.009;
+      rotX += dy * 0.009;
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    function project3D(x, y, z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy) {
+      const px = x;
+      const py = -z;
+      const pz = y;
+
+      const x1 = px * cosY - pz * sinY;
+      const z1 = px * sinY + pz * cosY;
+
+      const y2 = py * cosX - z1 * sinX;
+      const z2 = py * sinX + z1 * cosX;
+
+      const depth = fov + z2;
+      if (depth <= 0.1) return null;
+      const perspective = (fov / depth) * baseScale;
+
+      return {
+        sx: cx + x1 * perspective,
+        sy: cy + y2 * perspective,
+        depth: z2,
+        scale: perspective
+      };
+    }
+
+    function renderLoop() {
+      if (currentSlide === 8) {
+        if (autoRotate && !isDragging) {
+          rotY += 0.0055;
+        }
+
+        ctx.fillStyle = '#07111f';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        const cx = canvasWidth * 0.5;
+        const cy = canvasHeight * 0.5;
+
+        if (ambientLightOn) {
+          const glow = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(canvasWidth, canvasHeight) * 0.48);
+          glow.addColorStop(0, 'rgba(94, 234, 212, 0.08)');
+          glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.03)');
+          glow.addColorStop(1, 'rgba(7, 17, 31, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        }
+
+        const baseScale = Math.min(canvasWidth, canvasHeight) * 0.46 * zoomScale;
+        const fov = 3.2;
+
+        const cosY = Math.cos(rotY);
+        const sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX);
+        const sinX = Math.sin(rotX);
+
+        // Desenhar Eixos Cartesianos X, Y e Z
+        const axisLen = 0.90;
+        const origin = project3D(0, 0, 0, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+        const axes = [
+          { pt: project3D(axisLen, 0, 0, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy), color: 'rgba(244, 63, 94, 0.65)', label: 'X' },
+          { pt: project3D(0, axisLen, 0, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy), color: 'rgba(52, 211, 153, 0.65)', label: 'Y' },
+          { pt: project3D(0, 0, axisLen, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy), color: 'rgba(56, 189, 248, 0.75)', label: 'Z' }
+        ];
+
+        if (origin) {
+          ctx.lineWidth = 1.3;
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          axes.forEach((ax) => {
+            if (!ax.pt) return;
+            ctx.strokeStyle = ax.color;
+            ctx.beginPath();
+            ctx.moveTo(origin.sx, origin.sy);
+            ctx.lineTo(ax.pt.sx, ax.pt.sy);
+            ctx.stroke();
+
+            ctx.fillStyle = ax.color;
+            ctx.fillText(ax.label, ax.pt.sx + 5, ax.pt.sy + 4);
+          });
+        }
+
+        const voxelSizeBase = Math.max(1.7, (130 / gridResolution) * zoomScale);
+        const lightBoost = ambientLightOn ? 1.18 : 0.82;
+
+        for (let i = 0; i < voxelPoints.length; i++) {
+          const p = voxelPoints[i];
+          if (sliceActive && p.y > 0) continue;
+
+          const proj = project3D(p.x, p.y, p.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+          if (!proj) continue;
+
+          const shade = Math.max(0.42, Math.min(1.25, (0.72 + 0.45 * p.intensity - proj.depth * 0.28) * lightBoost));
+          const alpha = Math.min(0.94, (0.20 + 0.70 * p.intensity) * opacityLevel);
+          const size = voxelSizeBase * (proj.depth < 0 ? 1.12 : 0.88);
+
+          const c = p.phase > 0 ? posRgb : negRgb;
+          const r = Math.min(255, Math.round(c.r * shade));
+          const g = Math.min(255, Math.round(c.g * shade));
+          const b = Math.min(255, Math.round(c.b * shade));
+
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
+          ctx.fillRect(proj.sx - size * 0.5, proj.sy - size * 0.5, size, size);
+        }
+
+        if (origin) {
+          ctx.beginPath();
+          ctx.arc(origin.sx, origin.sy, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+        }
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    window.addEventListener('load', () => {
+      updateSlideUI();
+      selectPrincipalLevel(2);
+      resizeCanvas();
+      renderLoop();
+    });
+  </script>
+</body>
+</html>
