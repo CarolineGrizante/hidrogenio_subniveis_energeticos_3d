@@ -57,7 +57,6 @@ A interface web permite explorar os orbitais diretamente no navegador com render
 O script em Python foca na geração de malhas de alta resolução (algoritmo *Marching Cubes*) e na análise interna da estrutura dos orbitais, exibindo métricas de desempenho no terminal.
 
 #### Entrada de Parâmetros e Benchmarking no Terminal
-<div align="center">
 ![Terminal Python](Imagens/VersãoPython_ComandoPrompt.png)
 > O usuário informa os números quânticos ($n, l, m$) e a resolução da grade tridimensional (ex.: $350 \times 350 \times 350$ voxels). Ao final do cálculo, o sistema exibe o tempo exato de processamento e o consumo de memória RAM.
 
